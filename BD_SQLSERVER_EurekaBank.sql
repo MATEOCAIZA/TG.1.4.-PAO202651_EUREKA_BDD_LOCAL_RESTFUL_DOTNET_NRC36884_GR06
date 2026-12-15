@@ -56,7 +56,7 @@ CREATE PROCEDURE sp_ObtenerTodasCuentasEstado AS
 GO
 CREATE PROCEDURE sp_ObtenerMovimientos @CuentaID INT AS
   SELECT m.MovimientoID, m.Tipo, m.Monto, m.SaldoAnterior, m.SaldoPosterior, m.Fecha, m.NumeroOperacion,
-         e.Nombre + ' ' + e.Apellido AS EmpleadoNombre, c.NumeroCuenta, d.NumeroCuenta AS CuentaDestinoNum
+         e.Nombre + ' ' + e.Apellido AS EmpleadoNombre, c.NumeroCuenta, CASE WHEN d.NumeroCuenta IS NULL THEN '' WHEN m.SaldoPosterior >= m.SaldoAnterior THEN 'Desde ' + d.NumeroCuenta ELSE 'Hacia ' + d.NumeroCuenta END AS CuentaDestinoNum
   FROM Movimiento m JOIN Cuenta c ON c.CuentaID = m.CuentaID JOIN Empleado e ON e.EmpleadoID = m.EmpleadoID
   LEFT JOIN Cuenta d ON d.CuentaID = m.CuentaDestinoID
   WHERE m.CuentaID = @CuentaID ORDER BY m.Fecha DESC, m.MovimientoID DESC;

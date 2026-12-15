@@ -224,7 +224,7 @@ BEGIN
            m.Fecha, m.NumeroOperacion,
            e.Nombre + ' ' + e.Apellido AS EmpleadoNombre,
            c.NumeroCuenta,
-           ISNULL(cd.NumeroCuenta,'') AS CuentaDestinoNum
+           CASE WHEN cd.NumeroCuenta IS NULL THEN '' WHEN m.SaldoPosterior >= m.SaldoAnterior THEN 'Desde ' + cd.NumeroCuenta ELSE 'Hacia ' + cd.NumeroCuenta END AS CuentaDestinoNum
     FROM   Movimientos m
     INNER JOIN Empleados e ON e.EmpleadoID = m.EmpleadoID
     INNER JOIN Cuentas   c ON c.CuentaID   = m.CuentaID

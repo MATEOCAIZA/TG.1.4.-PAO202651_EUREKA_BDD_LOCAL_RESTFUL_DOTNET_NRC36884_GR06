@@ -20,7 +20,7 @@ public class CuentasPage : ContentPage
                 Hud.Cabecera($"NODO: {Servicio.Nodo} · {emp.Nombre}", Hud.Boton("SALIR", async (_, _) => await Navigation.PopAsync())),
             },
         };
-        var cuerpo = new ScrollView
+        var cuerpo = new Microsoft.Maui.Controls.ScrollView
         {
             Content = new VerticalStackLayout
             {

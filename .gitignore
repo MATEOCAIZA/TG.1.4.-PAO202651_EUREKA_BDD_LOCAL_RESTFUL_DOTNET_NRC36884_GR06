@@ -60,3 +60,5 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+# Cadena de conexion local o de RDS (con clave)
+conexion.config

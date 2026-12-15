@@ -144,6 +144,11 @@
     <Compile Include="Controllers\CuentasController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\MashUpController.cs" />
+    <Compile Include="Controllers\ServiciosController.cs" />
+    <Compile Include="Mashup\Mashup.cs" />
+    <Compile Include="Mashup\MashupApis.cs" />
+    <Compile Include="Mashup\ServicioMashupRest.cs" />
+    <Compile Include="Mashup\ServicioWeb.cs" />
     <Compile Include="Controllers\MovimientosController.cs" />
     <Compile Include="Models\CuentaViewModel.cs" />
     <Compile Include="Models\EmpleadoSession.cs" />
@@ -160,6 +165,9 @@
   <ItemGroup>
     <Content Include="Content\bootstrap-grid.css" />
     <Content Include="Content\eureka-hud.css" />
+    <Content Include="Views\Servicios\Index.cshtml" />
+    <Content Include="Content\mapa.html" />
+    <Content Include="Content\sulley-banner.jpg" />
     <Content Include="Content\hud.jpg" />
     <Content Include="Content\bootstrap-grid.min.css" />
     <Content Include="Content\bootstrap-grid.rtl.css" />

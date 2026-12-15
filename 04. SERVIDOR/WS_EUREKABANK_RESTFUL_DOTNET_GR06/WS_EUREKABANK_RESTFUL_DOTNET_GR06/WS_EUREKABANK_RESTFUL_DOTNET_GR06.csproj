@@ -168,6 +168,9 @@
     <Compile Include="Controllers\MovimientosController.cs" />
     <Compile Include="Controllers\ValuesController.cs" />
     <Compile Include="Data\DatabaseService.cs" />
+    <Compile Include="Models\MashupModels.cs" />
+    <Compile Include="Data\DatabaseService.Mashup.cs" />
+    <Compile Include="Controllers\MashupController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>

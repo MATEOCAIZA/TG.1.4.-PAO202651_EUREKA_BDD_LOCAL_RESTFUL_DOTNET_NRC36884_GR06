@@ -54,7 +54,7 @@ namespace CLIESC_EUREKABANK_RESTFUL_DOTNET_GR01.Forms
             dgv.Columns.Add("colAnterior", "Saldo Anterior");
             dgv.Columns.Add("colPosterior","Saldo Posterior");
             dgv.Columns.Add("colEmpleado", "Empleado");
-            dgv.Columns.Add("colDestino",  "Cta. Destino");
+            dgv.Columns.Add("colDestino",  "Otra cuenta");
 
             this.Controls.Add(dgv);
             this.Controls.Add(pnlTop);

@@ -39,7 +39,7 @@ public class CuentaPage : ContentPage
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) },
             Children = { Hud.Cabecera($"NODO: {Servicio.Nodo} · {emp.Nombre}", Hud.Boton("‹ VOLVER", async (_, _) => await Navigation.PopAsync())) },
         };
-        ((Grid)Content).Add(new ScrollView
+        ((Grid)Content).Add(new Microsoft.Maui.Controls.ScrollView
         {
             Content = new VerticalStackLayout
             {
@@ -109,6 +109,7 @@ public class CuentaPage : ContentPage
             {
                 string signo = mv.SaldoPosterior >= mv.SaldoAnterior ? "+" : "-";   // la transferencia recibida también es "Transferencia"
                 sb.Append($"{mv.Fecha:dd/MM/yyyy}  {Recortar(mv.Tipo, 14),-14}  {signo}{mv.Monto.ToString("0.00", CultureInfo.InvariantCulture)}\n");
+                if (!string.IsNullOrEmpty(mv.Destino)) sb.Append("            ").Append(mv.Destino).Append('\n');
             }
             sb.Append("──────────────────────────────────\nTotal: ").Append(lista.Count);
             movimientos.Text = sb.ToString();

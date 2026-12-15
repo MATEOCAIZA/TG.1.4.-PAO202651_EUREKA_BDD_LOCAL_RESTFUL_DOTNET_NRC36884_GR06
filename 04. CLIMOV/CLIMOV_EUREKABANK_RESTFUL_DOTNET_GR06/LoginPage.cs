@@ -33,7 +33,7 @@ public class LoginPage : ContentPage
         }, 20);
         panel.Margin = new Thickness(16, -36, 16, 16);
 
-        Content = new ScrollView
+        Content = new Microsoft.Maui.Controls.ScrollView
         {
             Content = new VerticalStackLayout
             {

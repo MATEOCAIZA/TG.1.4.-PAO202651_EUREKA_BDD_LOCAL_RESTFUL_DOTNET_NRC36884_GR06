@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -8,7 +8,7 @@ using WS_EUREKABANK_RESTFUL_DOTNET_GR06.Models;
 
 namespace WS_EUREKABANK_RESTFUL_DOTNET_GR06.Data
 {
-    public class DatabaseService
+    public partial class DatabaseService
     {
         private readonly string _connectionString;
 

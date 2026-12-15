@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -17,8 +17,8 @@ namespace CLIESC_EUREKABANK_RESTFUL_DOTNET_GR01.Forms
             _empleado = empleado;
             InitializeComponent();
             HudTheme.Apply(this);
-            btnMashUp.Visible = false; // MashUp oculto
-            btnSalir.Location = btnMashUp.Location; // sin hueco en el menú
+            btnMashUp.Text = "Mashup · REST .NET";
+            btnMashUp.AutoSize = true;
             lblBienvenida.Text = $"Bienvenido, {empleado.Nombre} {empleado.Apellido}  |  {empleado.Rol}  |  {empleado.NombreSucursal}";
             CargarCuentas();
         }
@@ -78,7 +78,7 @@ namespace CLIESC_EUREKABANK_RESTFUL_DOTNET_GR01.Forms
 
         private void btnMashUp_Click(object sender, EventArgs e)
         {
-            new MashUpForm(_service).ShowDialog();
+            new EurekaBank.Mashup.VentanaMashup(new EurekaBank.Mashup.ServicioMashupRest(System.Configuration.ConfigurationManager.AppSettings["ApiBaseUrl"] ?? "http://localhost:8085", _empleado.EmpleadoID), _empleado.Username).ShowDialog();
         }
 
         private void dgvCuentas_SelectionChanged(object sender, EventArgs e)

@@ -63,9 +63,9 @@ static class Hud
         return borde;
     }
 
-    public static Button Boton(string t, EventHandler click)
+    public static Microsoft.Maui.Controls.Button Boton(string t, EventHandler click)
     {
-        var b = new Button
+        var b = new Microsoft.Maui.Controls.Button
         {
             Text = t, BackgroundColor = Purple, TextColor = Text, BorderColor = Green, BorderWidth = 1,
             CornerRadius = 4, FontAttributes = FontAttributes.Bold, CharacterSpacing = 1, MinimumHeightRequest = 48,
@@ -83,7 +83,7 @@ static class Hud
     };
 
     /// <summary>Barra morada con línea verde, como la cabecera de las webs.</summary>
-    public static View Cabecera(string subtitulo, Button? derecha)
+    public static View Cabecera(string subtitulo, Microsoft.Maui.Controls.Button? derecha)
     {
         var grid = new Grid
         {

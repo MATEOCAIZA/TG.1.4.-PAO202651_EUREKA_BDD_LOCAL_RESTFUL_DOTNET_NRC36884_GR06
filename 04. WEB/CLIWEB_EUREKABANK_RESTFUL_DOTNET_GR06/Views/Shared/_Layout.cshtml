@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8" />
@@ -19,6 +19,12 @@
         <div class="collapse navbar-collapse">
             <ul class="navbar-nav me-auto">
                 <li>@Html.ActionLink("Cuentas", "Index", "Cuentas", null, new { @class = "nav-link text-white" })</li>
+                <li>@Html.ActionLink("Convertir", "Index", "Servicios", new { p = "conversion" }, new { @class = "nav-link text-white" })</li>
+                <li>@Html.ActionLink("Pagar QR", "Index", "Servicios", new { p = "pagar" }, new { @class = "nav-link text-white" })</li>
+                <li>@Html.ActionLink("Pagos QR", "Index", "Servicios", new { p = "historial" }, new { @class = "nav-link text-white" })</li>
+                <li>@Html.ActionLink("Comercios", "Index", "Servicios", new { p = "comercios" }, new { @class = "nav-link text-white" })</li>
+                <li>@Html.ActionLink("Agencias", "Index", "Servicios", new { p = "agencias" }, new { @class = "nav-link text-white" })</li>
+                <li><span class="nav-link" style="font-family:Consolas,monospace;font-weight:700;color:#c79bff">■ REST · .NET</span></li>
             </ul>
             <ul class="navbar-nav">
                 <li class="nav-item">
