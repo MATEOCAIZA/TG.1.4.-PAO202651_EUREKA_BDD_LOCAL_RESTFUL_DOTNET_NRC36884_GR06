@@ -23,7 +23,7 @@
   main { max-width:1000px; margin:0 auto; padding:18px; }
   .caja { background:#142c55; border:1px solid #5b4fc4; border-radius:8px; padding:14px; margin-bottom:14px; overflow-x:auto; }
   h2 { color:#71d8e7; margin:0 0 10px; font-size:19px; }
-  input, textarea { background:#1d203b; color:#71d8e7; border:1px solid #5b4fc4; border-radius:4px; padding:7px; font-family:Consolas, monospace; max-width:100%; }
+  input, textarea, select { background:#1d203b; color:#71d8e7; border:1px solid #5b4fc4; border-radius:4px; padding:7px; font-family:Consolas, monospace; max-width:100%; }
   textarea { width:100%; }
   button { background:#4092b9; color:#fff; border:1px solid #71d8e7; border-radius:5px; padding:7px 16px; font-weight:700; cursor:pointer; margin:4px 4px 4px 0; }
   table { width:100%; border-collapse:collapse; font-size:14px; }
@@ -49,7 +49,15 @@
 
 @if (Model.P == "conversion")
 {
-  <div class="caja"><h2>Convertir saldo (Frankfurter)</h2>
+  <div class="caja"><h2>Convertir un monto (Frankfurter)</h2>
+    <form method="get" action="@Url.Action("Index")"><input type="hidden" name="p" value="conversion">
+      <label>Monto: <input name="monto" required maxlength="12" inputmode="decimal" placeholder="10,50" value="@Model.Monto"></label>
+      <label>De: <select name="de">@foreach (var d in MashupApis.Divisas) { <option value="@d.Substring(0, 3)" selected="@(d.StartsWith(Model.De ?? "USD"))">@d</option> }</select></label>
+      <label>A: <select name="a">@foreach (var d in MashupApis.Divisas) { <option value="@d.Substring(0, 3)" selected="@(d.StartsWith(Model.A ?? "EUR"))">@d</option> }</select></label>
+      <button>Convertir</button> <button type="button" onclick="var f=this.form,x=f.de.value;f.de.value=f.a.value;f.a.value=x;if(f.monto.value)f.submit()">⇄ Invertir</button></form>
+    @if (Model.Convertido != null) { <h2>@Model.Convertido[0]</h2><p class="nota">@Model.Convertido[1] · Tasa de referencia de Frankfurter (BCE).</p> }
+  </div>
+  <div class="caja"><h2>Convertir el saldo de una cuenta</h2>
     <form method="get" action="@Url.Action("Index")"><input type="hidden" name="p" value="conversion">
       Cuenta: <input name="cuenta" required maxlength="10" value="@Model.Cuenta"> <button>Convertir</button></form>
   </div>

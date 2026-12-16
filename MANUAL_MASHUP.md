@@ -2,7 +2,7 @@
 
 Guía para instalar y usar las opciones nuevas del proyecto:
 
-- **Conversión** del saldo a otras monedas (Frankfurter).
+- **Conversión** de un monto entre 7 monedas, sin cuenta, o del saldo de una cuenta (Frankfurter).
 - **Pago con QR** a un comercio, con comprobante, historial y reverso.
 - **Comercios** con su código QR.
 - **Agencias** en el mapa, con tres tipos de ruta (OpenStreetMap, Valhalla y OSRM).

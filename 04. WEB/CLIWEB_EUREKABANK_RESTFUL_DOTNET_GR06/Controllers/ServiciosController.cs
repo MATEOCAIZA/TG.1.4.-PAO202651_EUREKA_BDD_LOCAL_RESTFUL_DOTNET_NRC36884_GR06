@@ -11,7 +11,8 @@ namespace EurekaBank.Mashup.Web
     /// <summary>Datos que muestra la vista Servicios/Index.</summary>
     public class ServiciosModelo
     {
-        public string P, Nodo = "", Ok, Error, Saldo, Cuenta, Clave, AgenciasJson, Usuario, Importe;
+        public string P, Nodo = "", Ok, Error, Saldo, Cuenta, Clave, AgenciasJson, Usuario, Importe, Monto, De = "USD", A = "EUR";
+        public string[] Convertido;
         public List<string[]> Filas, Comprobante;
         public Comercio Comercio;
         public List<Pago> Pagos;
@@ -50,7 +51,7 @@ namespace EurekaBank.Mashup.Web.Controllers
             {
                 var s = ServicioWeb.Crear((int)empleado["EmpleadoID"]);
                 m.Nodo = s.Nodo;
-                if (p == "conversion") Conversion(m, s);
+                if (p == "conversion") Conversion(m, s, Request.QueryString);
                 else if (p == "pagar") Pagar(m, s, accion, f);
                 else if (p == "historial")
                 {
@@ -80,8 +81,14 @@ namespace EurekaBank.Mashup.Web.Controllers
             return View("Index", m);
         }
 
-        static void Conversion(ServiciosModelo m, IServicioMashup s)
+        static void Conversion(ServiciosModelo m, IServicioMashup s, System.Collections.Specialized.NameValueCollection q)
         {
+            if (!string.IsNullOrWhiteSpace(q["monto"]))
+            {
+                m.Monto = q["monto"]; m.De = q["de"]; m.A = q["a"];
+                m.Convertido = MashupApis.Convertir(m.Monto, m.De, m.A).Split('\n');
+                return;
+            }
             if (m.Cuenta.Length == 0) return;
             decimal saldo = s.Saldo(m.Cuenta);
             m.Saldo = MashupApis.Formatear(saldo, "USD");

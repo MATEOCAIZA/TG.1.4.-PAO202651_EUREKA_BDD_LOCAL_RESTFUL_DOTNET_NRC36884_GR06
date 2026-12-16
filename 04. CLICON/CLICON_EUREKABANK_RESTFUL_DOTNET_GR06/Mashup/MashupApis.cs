@@ -16,6 +16,9 @@ namespace EurekaBank.Mashup
     public static class MashupApis
     {
         public static readonly string[] Monedas = { "EUR", "PEN", "COP", "MXN", "GBP", "JPY" };
+        /// <summary>Para convertir un monto: las tres primeras letras son el código.</summary>
+        public static readonly string[] Divisas = { "USD · Dólar", "EUR · Euro", "PEN · Sol peruano", "COP · Peso colombiano",
+            "MXN · Peso mexicano", "GBP · Libra esterlina", "JPY · Yen" };
         const string Frankfurter = "https://api.frankfurter.dev/v2/rate/";
         const string Osrm = "https://router.project-osrm.org/route/v1/driving/";
         const string Valhalla = "https://valhalla1.openstreetmap.de/route?json=";
@@ -61,6 +64,26 @@ namespace EurekaBank.Mashup
                     return new Tasa { Origen = origen, Destino = destino, Valor = previa.Valor, Fecha = previa.Fecha, DeRespaldo = true, Obtenida = previa.Obtenida };
                 throw new IOException("No se pudo obtener la tasa " + clave + " de Frankfurter", e);
             }
+        }
+
+        /// <summary>Código de una moneda escrita por el usuario o elegida de Divisas ("eur", "EUR · Euro").</summary>
+        static string Divisa(string texto)
+        {
+            string t = (texto ?? "").Trim();
+            foreach (var d in Divisas)
+                if (string.Equals(t, d.Substring(0, 3), StringComparison.OrdinalIgnoreCase) || string.Equals(t, d, StringComparison.OrdinalIgnoreCase)) return d.Substring(0, 3);
+            throw new ArgumentException("Moneda no disponible. Use USD, EUR, PEN, COP, MXN, GBP o JPY.");
+        }
+
+        /// <summary>Convierte un monto sin cuenta: "50,00 USD = 46,51 EUR" y, en la segunda línea, la tasa con su fecha.</summary>
+        public static string Convertir(string monto, string origen, string destino)
+        {
+            decimal m = LeerImporte(monto);
+            string o = Divisa(origen), d = Divisa(destino);
+            var t = ObtenerTasa(o, d);
+            return Formatear(m, o) + " = " + Formatear(m * (decimal)t.Valor, d)
+                + "\n1 " + o + " = " + t.Valor.ToString(t.Valor < 0.01 ? "0.00000000" : "0.00000", CultureInfo.InvariantCulture) + " " + d
+                + (t.Fecha.Length == 0 ? "" : "  (" + t.Fecha + ")") + (t.DeRespaldo ? "  última tasa conocida" : "");
         }
 
         static bool EsFalloDeRed(Exception e)

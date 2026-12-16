@@ -63,7 +63,7 @@ namespace EurekaBank.Mashup
         /// <summary>Opciones que el menú principal agrega a las suyas.</summary>
         public void ImprimirOpciones(int primera)
         {
-            var textos = new[] { "Convertir saldo a otras monedas (Frankfurter)", "Pagar con código QR", "Historial y reverso de pagos QR", "Agencias cercanas y ruta (OSRM)" };
+            var textos = new[] { "Conversión de monedas (Frankfurter)", "Pagar con código QR", "Historial y reverso de pagos QR", "Agencias cercanas y ruta (OSRM)" };
             for (int i = 0; i < textos.Length; i++) Linea($"[{primera + i}] {textos[i]}");
             Color(ConsoleColor.Yellow, "  Servidor: " + _s.Nodo);
         }
@@ -83,7 +83,25 @@ namespace EurekaBank.Mashup
 
         void Convertir()
         {
-            Titulo("Convertir saldo");
+            Titulo("Conversión de monedas");
+            Linea("[1] Convertir un monto   [2] Convertir el saldo de una cuenta");
+            var op = Pedir("Opción");
+            if (op == "1") ConvertirMonto();
+            else if (op == "2") ConvertirSaldo();
+            else Error("Opción inválida.");
+        }
+
+        void ConvertirMonto()
+        {
+            Linea(string.Join(", ", MashupApis.Divisas));
+            var monto = Pedir("Monto (ej. 10,50)");
+            var origen = Pedir("De (ej. USD)");
+            var destino = Pedir("A (ej. EUR)");
+            Ok(MashupApis.Convertir(monto, origen, destino).Replace("\n", "\n    "));
+        }
+
+        void ConvertirSaldo()
+        {
             var cuenta = Pedir("Número de cuenta (ej. 00100001)");
             decimal saldo = _s.Saldo(cuenta);
             Ok("Saldo: " + MashupApis.Formatear(saldo, "USD"));

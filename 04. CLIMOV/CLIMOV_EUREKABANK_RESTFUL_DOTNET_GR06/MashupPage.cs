@@ -117,6 +117,13 @@ public class MashupPage : ContentPage
         };
     }
 
+    static Picker Monedas(string etiqueta, int elegida)
+    {
+        var p = new Picker { ItemsSource = MashupApis.Divisas, SelectedIndex = elegida, TextColor = Turquesa, BackgroundColor = CampoBg };
+        SemanticProperties.SetDescription(p, etiqueta);
+        return p;
+    }
+
     VerticalStackLayout Pagina(params View[] vistas)
     {
         var pila = new VerticalStackLayout { Padding = 14, Spacing = 10 };
@@ -153,8 +160,24 @@ public class MashupPage : ContentPage
     void Conversion()
     {
         var lista = new VerticalStackLayout { Spacing = 8 };
-        var campo = Campo("Cuenta", out var cuenta, Keyboard.Numeric);
-        Pagina(Tarjeta(campo, Boton("Convertir saldo", async () =>
+        var campoMonto = Campo("Monto (ej. 10,50)", out var monto, Keyboard.Telephone); // teclado con coma y punto
+        Picker de = Monedas("De", 0), a = Monedas("A", 1);
+        var resultado = Texto("", 20, Turquesa);
+        async void ConvertirMonto()
+        {
+            string m = monto.Text ?? "", o = (string)de.SelectedItem, d = (string)a.SelectedItem;
+            resultado.Text = "";
+            await EnFondo(() => MashupApis.Convertir(m, o, d), r => resultado.Text = r);
+        }
+        var libre = Tarjeta(campoMonto, Texto("De", 13, Claro), de, Texto("A", 13, Claro), a, Boton("Convertir monto", ConvertirMonto),
+            Boton("⇄ Invertir monedas", () =>
+            {
+                (de.SelectedIndex, a.SelectedIndex) = (a.SelectedIndex, de.SelectedIndex);
+                resultado.Text = "";
+                if (!string.IsNullOrWhiteSpace(monto.Text)) ConvertirMonto();
+            }), resultado);
+        var campo = Campo("o el saldo de una cuenta", out var cuenta, Keyboard.Numeric);
+        Pagina(libre, Tarjeta(campo, Boton("Convertir saldo", async () =>
         {
             var c = (cuenta.Text ?? "").Trim();
             await EnFondo(() => Convertir(c), lineas =>

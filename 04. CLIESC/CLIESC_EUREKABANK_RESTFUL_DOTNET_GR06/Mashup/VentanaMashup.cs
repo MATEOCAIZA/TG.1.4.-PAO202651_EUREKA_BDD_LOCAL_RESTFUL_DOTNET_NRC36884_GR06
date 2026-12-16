@@ -113,6 +113,14 @@ namespace EurekaBank.Mashup
             catch (Exception e) { Mensaje(estado, false, "No se pudo completar: " + e.Message); }
         }
 
+        static ComboBox Monedas(int elegida)
+        {
+            var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, BackColor = Campo, ForeColor = Turquesa, FlatStyle = FlatStyle.Flat };
+            c.Items.AddRange(MashupApis.Divisas);
+            c.SelectedIndex = elegida;
+            return c;
+        }
+
         // ── Conversión ───────────────────────────────────────────────────────────
         TabPage Conversion()
         {
@@ -147,7 +155,29 @@ namespace EurekaBank.Mashup
                 else Mensaje(estado, true, "Tasas de referencia de Frankfurter (BCE).");
             });
             p.Controls.Add(tabla);
-            p.Controls.Add(Fila(Etiqueta("Cuenta:"), cuenta, convertir, saldo));
+            p.Controls.Add(Fila(Etiqueta("Saldo de la cuenta:"), cuenta, convertir, saldo));
+
+            var monto = Caja(100);
+            ComboBox de = Monedas(0), a = Monedas(1);
+            var convertirMonto = Boton("Convertir");
+            var invertir = Boton("⇄ Invertir");
+            var resultado = new Label { ForeColor = Turquesa, AutoSize = true, Font = new Font("Segoe UI", 13f, FontStyle.Bold), Margin = new Padding(6, 4, 0, 8), Text = " " };
+            convertirMonto.Click += async (o, e) =>
+            {
+                string v = monto.Text, desde = de.Text, hacia = a.Text;
+                resultado.Text = " ";
+                await Fondo_(estado, () => MashupApis.Convertir(v, desde, hacia), r => resultado.Text = r.Replace("\n", "     "));
+            };
+            invertir.Click += (o, e) =>
+            {
+                int i = de.SelectedIndex;
+                de.SelectedIndex = a.SelectedIndex;
+                a.SelectedIndex = i;
+                resultado.Text = " ";
+                if (monto.Text.Trim().Length > 0) convertirMonto.PerformClick();
+            };
+            p.Controls.Add(Fila(resultado));
+            p.Controls.Add(Fila(Etiqueta("Monto:"), monto, Etiqueta("De:"), de, Etiqueta("A:"), a, convertirMonto, invertir));
             p.Controls.Add(estado);
             return p;
         }
