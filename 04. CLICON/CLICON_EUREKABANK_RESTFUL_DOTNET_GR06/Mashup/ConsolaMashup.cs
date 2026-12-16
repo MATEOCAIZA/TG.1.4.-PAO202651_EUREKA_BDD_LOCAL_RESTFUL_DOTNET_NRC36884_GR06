@@ -195,11 +195,22 @@ namespace EurekaBank.Mashup
                 Linea($"[{i + 1}] {orden[i].Nombre,-30} {MashupApis.HaversineKm(lat, lon, orden[i].Latitud, orden[i].Longitud),6:0.0} km  {orden[i].Direccion} · {orden[i].Horario}");
             var destino = Elegir(orden, "Agencia para ver la ruta (Enter para volver)");
             if (destino == null) return;
-            var r = MashupApis.ObtenerRuta(lat, lon, destino.Latitud, destino.Longitud);
-            Titulo("Ruta a " + destino.Nombre);
-            if (!r.Exacta) { Aviso($"El servicio de rutas no respondió. Distancia en línea recta: {r.DistanciaKm:0.0} km"); return; }
-            Ok($"{r.DistanciaKm:0.0} km · {r.Minutos:0} min en auto");
-            for (int i = 0; i < r.Pasos.Count; i++) Linea($"{i + 1}. {r.Pasos[i]}");
+            var rutas = MashupApis.ObtenerRutas(lat, lon, destino.Latitud, destino.Longitud);
+            Titulo("Rutas a " + destino.Nombre);
+            if (!rutas[0].Value.Exacta) { Aviso($"El servicio de rutas no respondió. Distancia en línea recta: {rutas[0].Value.DistanciaKm:0.0} km"); return; }
+            for (int i = 0; i < rutas.Count; i++)
+                Linea($"[{i + 1}] {rutas[i].Key,-11} {rutas[i].Value.DistanciaKm,6:0.0} km · {rutas[i].Value.Minutos:0} min en auto");
+            if (rutas.Count < 3) Aviso("No se pudieron calcular los otros tipos de ruta.");
+            while (true)
+            {
+                var elegida = Pedir("Ruta para ver las indicaciones (Enter para volver)");
+                if (elegida.Length == 0) return;
+                int n;
+                if (!int.TryParse(elegida, out n) || n < 1 || n > rutas.Count) { Error("Número fuera de la lista."); continue; }
+                var r = rutas[n - 1].Value;
+                Ok($"{rutas[n - 1].Key}: {r.DistanciaKm:0.0} km · {r.Minutos:0} min");
+                for (int i = 0; i < r.Pasos.Count; i++) Linea($"{i + 1}. {r.Pasos[i]}");
+            }
         }
 
         static bool Coordenada(string t, out double v) => double.TryParse(t.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out v);

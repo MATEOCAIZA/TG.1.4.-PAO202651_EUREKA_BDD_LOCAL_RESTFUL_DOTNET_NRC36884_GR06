@@ -62,3 +62,5 @@ Desktop.ini
 $RECYCLE.BIN/
 # Cadena de conexion local o de RDS (con clave)
 conexion.config
+conexion.local.config
+**/App_Data/eureka_log.txt

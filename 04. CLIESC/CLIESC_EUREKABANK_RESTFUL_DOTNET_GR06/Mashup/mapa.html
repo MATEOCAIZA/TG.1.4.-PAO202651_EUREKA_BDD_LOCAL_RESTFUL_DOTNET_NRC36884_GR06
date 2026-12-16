@@ -27,9 +27,13 @@
   .agencia small { color:var(--muted); display:block; }
   .dist { float:right; color:var(--orange); font-family:Consolas, monospace; }
   #ruta { border-top:1px solid var(--purple); margin-top:8px; padding-top:8px; font-size:13px; }
+  .tipos { display:flex; gap:6px; margin:8px 0; }
+  .tipos button { flex:1; background:var(--bg); color:var(--green); border:1px solid var(--purple); border-radius:6px; padding:6px 2px; font:600 13px 'Segoe UI', sans-serif; cursor:pointer; }
+  .tipos button[aria-pressed=true] { background:var(--orange); color:#151420; border-color:var(--orange); }
+  .tipos small { display:block; font-weight:400; }
   #ruta ol { padding-left:18px; margin:6px 0; }
   .aviso { color:var(--danger); }
-  @media (max-width: 700px) { #app { flex-direction:column-reverse; } #panel { width:100%; max-width:none; height:45%; border-right:0; border-top:2px solid var(--green); } }
+  @media (max-width: 700px) { #banner { display:none; } #app { flex-direction:column-reverse; } #panel { width:100%; max-width:none; height:45%; border-right:0; border-top:2px solid var(--green); } }
 </style>
 </head>
 <body>
@@ -52,7 +56,7 @@
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap'
   }).addTo(mapa);
-  var agencias = [], marcadores = [], origen = null, marcaOrigen = null, linea = null;
+  var agencias = [], marcadores = [], origen = null, marcaOrigen = null, lineas = [], consulta = 0;
   var estado = document.getElementById('estado');
 
   // Acepta los nombres de campo de Java (latitud) y de .NET (Latitud)
@@ -119,25 +123,94 @@
       caja.innerHTML = '<b>' + texto(a.nombre) + '</b><br><span class="aviso">Sin su ubicación no se puede trazar la ruta.</span>';
       return;
     }
-    caja.textContent = 'Calculando ruta…';
-    var url = 'https://router.project-osrm.org/route/v1/driving/' + origen[1] + ',' + origen[0] + ';' + a.lon + ',' + a.lat +
-      '?overview=full&geometries=geojson&steps=true';
-    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
-      if (d.code !== 'Ok' || !d.routes.length) throw new Error(d.code);
-      var r = d.routes[0];
-      if (linea) mapa.removeLayer(linea);
-      linea = L.geoJSON(r.geometry, { style: { color: '#f2c230', weight: 6 } }).addTo(mapa);
-      mapa.fitBounds(linea.getBounds().pad(0.15));
-      caja.innerHTML = '<b>Ruta a ' + texto(a.nombre) + '</b><br>' + (r.distance / 1000).toFixed(1) + ' km · ' +
-        Math.round(r.duration / 60) + ' min en auto<ol>' +
-        r.legs[0].steps.map(function (s) { return '<li>' + texto(paso(s)) + '</li>'; }).join('') + '</ol>';
+    caja.textContent = 'Calculando rutas…';
+    var turno = ++consulta;
+    limpiarRutas();
+    buscarRutas(a).then(function (rutas) {
+      if (turno !== consulta) return;
+      mostrarRutas(a, rutas);
     }).catch(function () {
-      // Sin servicio de rutas: linea recta y distancia aproximada
-      if (linea) mapa.removeLayer(linea);
-      linea = L.polyline([origen, [a.lat, a.lon]], { color: '#f2c230', dashArray: '6 6' }).addTo(mapa);
+      if (turno !== consulta) return;
+      // Sin servicio de rutas: línea recta y distancia aproximada
+      lineas = [L.polyline([origen, [a.lat, a.lon]], { color: '#f2c230', dashArray: '6 6' }).addTo(mapa)];
       caja.innerHTML = '<b>' + texto(a.nombre) + '</b><br><span class="aviso">El servicio de rutas no respondió.</span> ' +
         'Distancia en línea recta: ' + km(origen[0], origen[1], a.lat, a.lon).toFixed(1) + ' km';
     });
+  }
+
+  function limpiarRutas() {
+    lineas.forEach(function (l) { mapa.removeLayer(l); });
+    lineas = [];
+  }
+
+  // Polilínea codificada de Valhalla (6 decimales)
+  function decodificar(t) {
+    var p = [], i = 0, lat = 0, lon = 0;
+    function n() { var r = 0, d = 0, b; do { b = t.charCodeAt(i++) - 63; r |= (b & 31) << d; d += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; }
+    while (i < t.length) { lat += n(); lon += n(); p.push([lat / 1e6, lon / 1e6]); }
+    return p;
+  }
+
+  function valhalla(a, corta) {
+    var p = { locations: [{ lat: origen[0], lon: origen[1] }, { lat: a.lat, lon: a.lon }], costing: 'auto', language: 'es-ES', units: 'kilometers' };
+    if (corta) p.costing_options = { auto: { shortest: true } }; else p.alternates = 2;
+    return fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(p))).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      return [d.trip].concat((d.alternates || []).map(function (x) { return x.trip; })).map(function (v) {
+        var l = v.legs[0];
+        return { km: v.summary.length, min: v.summary.time / 60, linea: decodificar(l.shape), pasos: l.maneuvers.map(function (m) {
+          return m.instruction.replace(/\.$/, '') + (m.length ? ' (' + (m.length >= 1 ? m.length.toFixed(1) + ' km' : Math.round(m.length * 1000) + ' m') + ')' : '');
+        }) };
+      });
+    });
+  }
+
+  function osrm(a) {
+    return fetch('https://router.project-osrm.org/route/v1/driving/' + origen[1] + ',' + origen[0] + ';' + a.lon + ',' + a.lat +
+      '?overview=full&geometries=geojson&steps=true').then(function (r) { return r.json(); }).then(function (d) {
+      if (d.code !== 'Ok' || !d.routes.length) throw new Error(d.code);
+      var r = d.routes[0];
+      return { km: r.distance / 1000, min: r.duration / 60, pasos: r.legs[0].steps.map(paso),
+        linea: r.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }) };
+    });
+  }
+
+  // Valhalla calcula la normal (recomendada), sus alternativas y la más corta; la más rápida es la de menor tiempo de todas.
+  // Si no responde queda OSRM, que solo da la más rápida. No se ofrece un tipo de ruta que no se pudo calcular.
+  function buscarRutas(a) {
+    return valhalla(a, false).then(function (l) {
+      function menor(c, lista) { return lista.reduce(function (g, r) { return r[c] < g[c] ? r : g; }); }
+      return valhalla(a, true).then(function (c) {
+        var todas = l.concat(c);
+        return [{ t: 'Más rápida', r: menor('min', todas) }, { t: 'Normal', r: l[0] }, { t: 'Más corta', r: menor('km', todas) }];
+      }, function () { return [{ t: 'Más rápida', r: menor('min', l) }, { t: 'Normal', r: l[0] }]; });
+    }, function () { return osrm(a).then(function (r) { return [{ t: 'Más rápida', r: r }]; }); });
+  }
+
+  function mostrarRutas(a, rutas) {
+    var caja = document.getElementById('ruta');
+    lineas = rutas.map(function (x) { return L.polyline(x.r.linea).addTo(mapa); });
+    caja.innerHTML = '<b>Ruta a ' + texto(a.nombre) + '</b><div class="tipos">' + rutas.map(function (x, i) {
+      return '<button type="button" data-i="' + i + '">' + x.t + '<small>' + x.r.km.toFixed(1) + ' km · ' + Math.round(x.r.min) + ' min</small></button>';
+    }).join('') + '</div><div id="pasos"></div>';
+    var botones = Array.prototype.slice.call(caja.querySelectorAll('button'));
+    function elegir(n) {
+      lineas.forEach(function (l, i) { l.setStyle(i === n ? { color: '#f2c230', weight: 7, opacity: 1 } : { color: '#5b4fc4', weight: 4, opacity: .7 }); });
+      lineas[n].bringToFront();
+      mapa.fitBounds(lineas[n].getBounds().pad(0.15));
+      botones.forEach(function (b, i) { b.setAttribute('aria-pressed', i === n); });
+      var iguales = rutas.filter(function (x, i) { return i !== n && x.r === rutas[n].r || i !== n && Math.abs(x.r.km - rutas[n].r.km) < .02 && Math.abs(x.r.min - rutas[n].r.min) < .5; });
+      document.getElementById('pasos').innerHTML = '<b>' + rutas[n].t + ': ' + rutas[n].r.km.toFixed(1) + ' km · ' + Math.round(rutas[n].r.min) + ' min en auto</b>' +
+        (iguales.length ? '<br><small>Coincide con la ' + iguales.map(function (x) { return x.t.toLowerCase(); }).join(' y la ') + '.</small>' : '') +
+        (rutas.length < 3 ? '<br><small class="aviso">No se pudieron calcular los otros tipos de ruta.</small>' : '') +
+        '<ol>' + rutas[n].r.pasos.map(function (p) { return '<li>' + texto(p) + '</li>'; }).join('') + '</ol>';
+    }
+    botones.forEach(function (b, i) { b.onclick = function () { elegir(i); }; });
+    lineas.forEach(function (l, i) { l.on('click', function () { elegir(i); }); });
+    elegir(0);
+    caja.scrollIntoView({ block: 'start' }); // en el celular la lista de agencias tapa las rutas
   }
 
   window.cargarAgencias = function (lista) {

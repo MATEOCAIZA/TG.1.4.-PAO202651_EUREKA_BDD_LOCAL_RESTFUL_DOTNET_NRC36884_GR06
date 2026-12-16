@@ -18,6 +18,7 @@ namespace EurekaBank.Mashup
         public static readonly string[] Monedas = { "EUR", "PEN", "COP", "MXN", "GBP", "JPY" };
         const string Frankfurter = "https://api.frankfurter.dev/v2/rate/";
         const string Osrm = "https://router.project-osrm.org/route/v1/driving/";
+        const string Valhalla = "https://valhalla1.openstreetmap.de/route?json=";
         static readonly TimeSpan Vigencia = TimeSpan.FromMinutes(10);
         static readonly Dictionary<string, Tasa> Cache = new Dictionary<string, Tasa>();
         static readonly object Candado = new object();
@@ -60,6 +61,69 @@ namespace EurekaBank.Mashup
                     return new Tasa { Origen = origen, Destino = destino, Valor = previa.Valor, Fecha = previa.Fecha, DeRespaldo = true, Obtenida = previa.Obtenida };
                 throw new IOException("No se pudo obtener la tasa " + clave + " de Frankfurter", e);
             }
+        }
+
+        static bool EsFalloDeRed(Exception e)
+        {
+            return e is IOException || e is WebException || e is InvalidCastException || e is KeyNotFoundException || e is ArgumentException || e is NullReferenceException;
+        }
+
+        /// <summary>
+        /// Rutas en auto por tipo, en este orden: "Más rápida", "Normal" y "Más corta". Valhalla calcula la normal (la
+        /// recomendada), sus alternativas y la más corta; la más rápida es la de menor tiempo de todas. Si no responde queda
+        /// OSRM, que solo da la más rápida. No se devuelve un tipo que no se pudo calcular.
+        /// </summary>
+        public static List<KeyValuePair<string, Ruta>> ObtenerRutas(double lat1, double lon1, double lat2, double lon2)
+        {
+            var res = new List<KeyValuePair<string, Ruta>>();
+            List<Ruta> todas;
+            try { todas = PedirValhalla(lat1, lon1, lat2, lon2, false); }
+            catch (Exception e) when (EsFalloDeRed(e))
+            {
+                res.Add(new KeyValuePair<string, Ruta>("Más rápida", ObtenerRuta(lat1, lon1, lat2, lon2)));
+                return res;
+            }
+            Ruta normal = todas[0], rapida = normal, corta = normal;
+            bool hayCorta = true;
+            try { todas.AddRange(PedirValhalla(lat1, lon1, lat2, lon2, true)); }
+            catch (Exception e) when (EsFalloDeRed(e)) { hayCorta = false; }
+            foreach (var x in todas)
+            {
+                if (x.Minutos < rapida.Minutos) rapida = x;
+                if (x.DistanciaKm < corta.DistanciaKm) corta = x;
+            }
+            res.Add(new KeyValuePair<string, Ruta>("Más rápida", rapida));
+            res.Add(new KeyValuePair<string, Ruta>("Normal", normal));
+            if (hayCorta) res.Add(new KeyValuePair<string, Ruta>("Más corta", corta));
+            return res;
+        }
+
+        static List<Ruta> PedirValhalla(double lat1, double lon1, double lat2, double lon2, bool corta)
+        {
+            // Sin string.Format: en .NET Framework "{1:F6}}}" no se interpreta como número y llave
+            Func<double, double, string> punto = (la, lo) => "{\"lat\":" + la.ToString("F6", CultureInfo.InvariantCulture) + ",\"lon\":" + lo.ToString("F6", CultureInfo.InvariantCulture) + "}";
+            string pedido = "{\"locations\":[" + punto(lat1, lon1) + "," + punto(lat2, lon2) + "],\"costing\":\"auto\",\"language\":\"es-ES\",\"units\":\"kilometers\","
+                + (corta ? "\"costing_options\":{\"auto\":{\"shortest\":true}}" : "\"alternates\":2") + "}";
+            var d = (Dictionary<string, object>)Json(Get(Valhalla + Uri.EscapeDataString(pedido)));
+            var l = new List<Ruta> { Viaje(d["trip"]) };
+            object otras;
+            if (d.TryGetValue("alternates", out otras) && otras != null)
+                foreach (Dictionary<string, object> a in (List<object>)otras) l.Add(Viaje(a["trip"]));
+            return l;
+        }
+
+        static Ruta Viaje(object viaje)
+        {
+            var v = (Dictionary<string, object>)viaje;
+            var total = (Dictionary<string, object>)v["summary"];
+            var r = new Ruta { DistanciaKm = (double)total["length"], Minutos = (double)total["time"] / 60, Exacta = true };
+            foreach (Dictionary<string, object> m in (List<object>)((Dictionary<string, object>)((List<object>)v["legs"])[0])["maneuvers"])
+            {
+                double km = (double)m["length"];
+                string dist = km >= 1 ? " (" + km.ToString("0.0", CultureInfo.InvariantCulture) + " km)" : km > 0 ? " (" + Math.Round(km * 1000) + " m)" : "";
+                r.Pasos.Add(Texto(m, "instruction").TrimEnd('.') + dist);
+            }
+            return r;
         }
 
         /// <summary>Ruta de OSRM con indicaciones en español; si OSRM falla, distancia en línea recta y sin pasos.</summary>

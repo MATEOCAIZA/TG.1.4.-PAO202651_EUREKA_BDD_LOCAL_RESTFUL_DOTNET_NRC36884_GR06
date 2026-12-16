@@ -25,7 +25,8 @@ public class CuentasPage : ContentPage
             Content = new VerticalStackLayout
             {
                 Padding = 16,
-                Children = { Hud.Etiqueta($"▌ CUENTAS · SUCURSAL {emp.Sucursal.ToUpperInvariant()}"), estado, lista },
+                Children = { Hud.Boton("CONVERSIÓN · PAGO QR · AGENCIAS", async (_, _) => await Navigation.PushAsync(new MashupPage(emp))),
+                             Hud.Etiqueta($"▌ CUENTAS · SUCURSAL {emp.Sucursal.ToUpperInvariant()}"), estado, lista },
             },
         };
         ((Grid)Content).Add(cuerpo, 0, 1);
