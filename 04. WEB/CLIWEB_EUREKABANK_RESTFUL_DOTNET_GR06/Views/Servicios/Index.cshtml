@@ -174,7 +174,7 @@ else if (Model.P == "comercios")
 }
 else if (Model.AgenciasJson != null)
 {
-  <iframe id="mapa" src="@Url.Content("~/Content/mapa.html")" title="Mapa de agencias" allow="geolocation"></iframe>
+  <iframe id="mapa" src="@Url.Content("~/Content/mapa.html")?v=2" title="Mapa de agencias" allow="geolocation"></iframe>
   <script>
     document.getElementById('mapa').onload = function () {
       this.contentWindow.fijarNodo(@Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Nodo)));

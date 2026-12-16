@@ -6,7 +6,8 @@
 <title>EurekaBank · Agencias</title>
 <!-- Pagina comun de los 16 clientes: mapa de agencias (Leaflet + OpenStreetMap) y ruta (OSRM).
      Datos: window.cargarAgencias(lista) desde el cliente, o ?datos=<JSON en base64> en la URL.
-     Origen: GPS del navegador, window.fijarOrigen(lat, lon) desde la app, o ?lat=&lon= -->
+     Origen: GPS del navegador (solo en localhost o HTTPS), window.fijarOrigen(lat, lon) desde la app, ?lat=&lon=,
+     o lo indica el usuario: escribe un lugar o coordenadas (Nominatim), o toca el mapa -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   /* Diseño "Monstruos" (paleta de diseno/sulley.jpg): noche, azul profundo, turquesa del pelaje, violeta de las manchas */
@@ -26,6 +27,10 @@
   .agencia b { color:var(--green); }
   .agencia small { color:var(--muted); display:block; }
   .dist { float:right; color:var(--orange); font-family:Consolas, monospace; }
+  #origen { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; font-size:13px; }
+  #origen label, #origen small { flex:1 0 100%; }
+  #origen input { flex:1; min-width:0; background:var(--bg); color:var(--green); border:1px solid var(--purple); border-radius:6px; padding:8px; font:14px 'Segoe UI', sans-serif; }
+  #origen button { background:var(--orange); color:#151420; border:0; border-radius:6px; padding:8px 12px; font:600 13px 'Segoe UI', sans-serif; cursor:pointer; }
   #ruta { border-top:1px solid var(--purple); margin-top:8px; padding-top:8px; font-size:13px; }
   .tipos { display:flex; gap:6px; margin:8px 0; }
   .tipos button { flex:1; background:var(--bg); color:var(--green); border:1px solid var(--purple); border-radius:6px; padding:6px 2px; font:600 13px 'Segoe UI', sans-serif; cursor:pointer; }
@@ -43,6 +48,12 @@
     <div id="nodo" hidden></div>
     <h1>AGENCIAS</h1>
     <div class="estado" id="estado">Cargando…</div>
+    <form id="origen">
+      <label for="donde">¿Desde dónde sale?</label>
+      <input id="donde" autocomplete="off" placeholder="Ej. Quitumbe, o -0.3149, -78.4433">
+      <button>Ubicar</button>
+      <small id="dondeMsg" role="status">También puede tocar el mapa.</small>
+    </form>
     <div id="lista"></div>
     <div id="ruta"></div>
   </div>
@@ -56,7 +67,7 @@
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap'
   }).addTo(mapa);
-  var agencias = [], marcadores = [], origen = null, marcaOrigen = null, lineas = [], consulta = 0;
+  var agencias = [], marcadores = [], origen = null, marcaOrigen = null, lineas = [], consulta = 0, elegida = null;
   var estado = document.getElementById('estado');
 
   // Acepta los nombres de campo de Java (latitud) y de .NET (Latitud)
@@ -91,7 +102,7 @@
       el.onclick = function () { rutaA(agencias[+el.getAttribute('data-i')]); };
     });
     if (marcadores.length) mapa.fitBounds(L.featureGroup(marcadores.concat(marcaOrigen ? [marcaOrigen] : [])).getBounds().pad(0.2));
-    estado.textContent = agencias.length + ' agencias' + (origen ? ' · ordenadas por cercanía' : ' · sin ubicación: elija una agencia en el mapa');
+    estado.textContent = agencias.length + ' agencias' + (origen ? ' · ordenadas por cercanía' : ' · indique desde dónde sale para ver las rutas');
   }
 
   var GIROS = { left: 'a la izquierda', right: 'a la derecha', 'slight left': 'ligeramente a la izquierda',
@@ -114,13 +125,14 @@
   }
 
   function rutaA(a) {
+    elegida = a;
     Array.prototype.forEach.call(document.querySelectorAll('.agencia'), function (el) {
       el.classList.toggle('activa', agencias[+el.getAttribute('data-i')] === a);
     });
     var caja = document.getElementById('ruta');
     if (!origen) {
       mapa.setView([a.lat, a.lon], 15);
-      caja.innerHTML = '<b>' + texto(a.nombre) + '</b><br><span class="aviso">Sin su ubicación no se puede trazar la ruta.</span>';
+      caja.innerHTML = '<b>' + texto(a.nombre) + '</b><br><span class="aviso">Para trazar la ruta, escriba arriba desde dónde sale o toque el mapa.</span>';
       return;
     }
     caja.textContent = 'Calculando rutas…';
@@ -132,7 +144,7 @@
     }).catch(function () {
       if (turno !== consulta) return;
       // Sin servicio de rutas: línea recta y distancia aproximada
-      lineas = [L.polyline([origen, [a.lat, a.lon]], { color: '#f2c230', dashArray: '6 6' }).addTo(mapa)];
+      lineas = [L.polyline([origen, [a.lat, a.lon]], { color: '#f2c230', dashArray: '6 6', bubblingMouseEvents: false }).addTo(mapa)];
       caja.innerHTML = '<b>' + texto(a.nombre) + '</b><br><span class="aviso">El servicio de rutas no respondió.</span> ' +
         'Distancia en línea recta: ' + km(origen[0], origen[1], a.lat, a.lon).toFixed(1) + ' km';
     });
@@ -191,7 +203,7 @@
 
   function mostrarRutas(a, rutas) {
     var caja = document.getElementById('ruta');
-    lineas = rutas.map(function (x) { return L.polyline(x.r.linea).addTo(mapa); });
+    lineas = rutas.map(function (x) { return L.polyline(x.r.linea, { bubblingMouseEvents: false }).addTo(mapa); });
     caja.innerHTML = '<b>Ruta a ' + texto(a.nombre) + '</b><div class="tipos">' + rutas.map(function (x, i) {
       return '<button type="button" data-i="' + i + '">' + x.t + '<small>' + x.r.km.toFixed(1) + ' km · ' + Math.round(x.r.min) + ' min</small></button>';
     }).join('') + '</div><div id="pasos"></div>';
@@ -225,8 +237,30 @@
   window.fijarOrigen = function (lat, lon) {
     origen = [parseFloat(lat), parseFloat(lon)];
     if (marcaOrigen) mapa.removeLayer(marcaOrigen);
-    marcaOrigen = L.circleMarker(origen, { radius: 8, color: '#71d8e7', fillOpacity: .9 }).addTo(mapa).bindPopup('Usted está aquí');
+    marcaOrigen = L.circleMarker(origen, { radius: 8, color: '#71d8e7', fillOpacity: .9, bubblingMouseEvents: false }).addTo(mapa).bindPopup('Usted está aquí');
     dibujar();
+    if (elegida) rutaA(elegida);
+  };
+
+  // Ubicación indicada a mano: el navegador no da el GPS cuando se entra por IP sin HTTPS
+  function indicar(lat, lon, m) {
+    document.getElementById('dondeMsg').textContent = 'Sale desde: ' + m + (elegida ? '' : '. Ahora elija una agencia.');
+    window.fijarOrigen(lat, lon);
+  }
+  mapa.on('click', function (e) { indicar(e.latlng.lat, e.latlng.lng, 'el punto marcado en el mapa'); });
+  document.getElementById('origen').onsubmit = function (e) {
+    e.preventDefault();
+    var t = document.getElementById('donde').value.trim(), msg = document.getElementById('dondeMsg');
+    if (!t) return;
+    var c = t.match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
+    if (c) return indicar(c[1].replace(',', '.'), c[2].replace(',', '.'), t);
+    msg.textContent = 'Buscando…';
+    fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ec&accept-language=es&q=' + encodeURIComponent(t))
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (l) {
+        if (l.length) indicar(l[0].lat, l[0].lon, l[0].display_name.split(',').slice(0, 3).join(','));
+        else msg.textContent = 'No se encontró ese lugar. Pruebe con otro nombre o toque el mapa.';
+      }).catch(function () { msg.textContent = 'El buscador no respondió. Toque el mapa para marcar su ubicación.'; });
   };
 
   var q = new URLSearchParams(location.search);
